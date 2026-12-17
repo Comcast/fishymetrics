@@ -650,7 +650,7 @@ func (e *Exporter) exportMemoryMetrics(body []byte) error {
 			state = BAD
 		}
 
-		(*mem)["memoryDimmStatus"].WithLabelValues(mm.Name, e.ChassisSerialNumber, e.Model, memCap, strings.TrimRight(mm.Manufacturer, " "), strings.TrimRight(mm.PartNumber, " ")).Set(state)
+		(*mem)["memoryDimmStatus"].WithLabelValues(dimmName(mm), e.ChassisSerialNumber, e.Model, memCap, strings.TrimRight(mm.Manufacturer, " "), strings.TrimRight(mm.PartNumber, " ")).Set(state)
 	} else if mm.Status != "" {
 		var status string
 
@@ -696,7 +696,7 @@ func (e *Exporter) exportMemoryMetrics(body []byte) error {
 				}
 			}
 		}
-		(*mem)["memoryDimmStatus"].WithLabelValues(mm.Name, e.ChassisSerialNumber, e.Model, memCap, strings.TrimRight(mm.Manufacturer, " "), strings.TrimRight(mm.PartNumber, " ")).Set(state)
+		(*mem)["memoryDimmStatus"].WithLabelValues(dimmName(mm), e.ChassisSerialNumber, e.Model, memCap, strings.TrimRight(mm.Manufacturer, " "), strings.TrimRight(mm.PartNumber, " ")).Set(state)
 	}
 
 	return nil
