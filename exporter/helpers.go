@@ -17,11 +17,13 @@
 package exporter
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/comcast/fishymetrics/common"
 	"github.com/comcast/fishymetrics/middleware/logging"
@@ -422,6 +424,16 @@ func checkUnique(s []string, str string) bool {
 		}
 	}
 	return true
+}
+
+// dimmName returns the name used to label the metrics of a DIMM. Some vendors, like
+// Supermicro, give every DIMM the same generic name, which would merge the metrics of
+// DIMMs with the same labels into one series, so use the DIMM's slot instead.
+func dimmName(mm oem.MemoryMetrics) string {
+	if mm.Name != "" && !strings.EqualFold(mm.Name, "Memory") {
+		return mm.Name
+	}
+	return cmp.Or(mm.DeviceLocator, mm.Location.PartLocation.ServiceLabel, mm.Id, mm.Name)
 }
 
 // GetFirstNonEmptyURL returns the first non-empty URL from the provided list.

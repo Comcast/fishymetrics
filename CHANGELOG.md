@@ -6,6 +6,10 @@ log is based on the [Keep a CHANGELOG](http://keepachangelog.com/) project.
 
 ## Unreleased
 
+### Fixed
+
+- Supermicro DIMM metrics merged when DIMMs share the same labels, by naming them after their slot [#195](https://github.com/Comcast/fishymetrics/issues/195)
+
 ## [0.21.0]
 
 ### Added

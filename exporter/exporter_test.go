@@ -24,6 +24,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/comcast/fishymetrics/oem"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
@@ -84,6 +85,12 @@ const (
         # HELP redfish_memory_dimm_status Current dimm status 1 = OK, 0 = BAD
         # TYPE redfish_memory_dimm_status gauge
         redfish_memory_dimm_status{capacityMiB="32768",chassisModel="model a",chassisSerialNumber="SN98765",manufacturer="HP",name="proc2dimm12",partNumber="part number"} 1
+	`
+	GoodMemoryDimmExpectedSupermicro = `
+        # HELP redfish_memory_dimm_status Current dimm status 1 = OK, 0 = BAD
+        # TYPE redfish_memory_dimm_status gauge
+        redfish_memory_dimm_status{capacityMiB="65536",chassisModel="model a",chassisSerialNumber="SN98765",manufacturer="Micron Technology",name="P1-DIMMA1",partNumber="part number"} 1
+        redfish_memory_dimm_status{capacityMiB="65536",chassisModel="model a",chassisSerialNumber="SN98765",manufacturer="Micron Technology",name="P1-DIMMB1",partNumber="part number"} 1
 	`
 	GoodMemorySummaryExpected = `
         # HELP redfish_memory_status Current memory status 1 = OK, 0 = BAD
@@ -592,6 +599,33 @@ func Test_Exporter_Metrics_Handling(t *testing.T) {
 			"PartNumber": "part number",
 			"DIMMType": "DDR4"
 		}`)
+	// Supermicro names every DIMM "Memory", so DIMMs with the same part number only differ by slot
+	var GoodMemoryDimmResponseSupermicro = []byte(`[
+			{
+				"Id": "1",
+				"Name": "Memory",
+				"DeviceLocator": "P1-DIMMA1",
+				"CapacityMiB": 65536,
+				"Manufacturer": "Micron Technology",
+				"PartNumber": "part number",
+				"Status": {
+					"Health": "OK",
+					"State": "Enabled"
+				}
+			},
+			{
+				"Id": "2",
+				"Name": "Memory",
+				"DeviceLocator": "P1-DIMMB1",
+				"CapacityMiB": 65536,
+				"Manufacturer": "Micron Technology",
+				"PartNumber": "part number",
+				"Status": {
+					"Health": "OK",
+					"State": "Enabled"
+				}
+			}
+		]`)
 	var GoodMemorySummaryResponse = []byte(`{
   			"Id": "1",
   			"MemorySummary": {
@@ -1195,6 +1229,22 @@ func Test_Exporter_Metrics_Handling(t *testing.T) {
 		return nil
 	}
 
+	// exports each DIMM of a JSON array, like the exporter does for each DIMM endpoint
+	memDimmsMetrics := func(exp *Exporter, payload []byte) error {
+		var dimms []json.RawMessage
+		err := json.Unmarshal(payload, &dimms)
+		if err != nil {
+			return err
+		}
+		for _, dimm := range dimms {
+			err = exp.exportMemoryMetrics(dimm)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
 	memSummaryMetrics := func(exp *Exporter, payload []byte) error {
 		err := exp.exportMemorySummaryMetrics(payload)
 		if err != nil {
@@ -1317,6 +1367,15 @@ func Test_Exporter_Metrics_Handling(t *testing.T) {
 			handleFunc: memDimmMetrics,
 			response:   GoodMemoryDimmResponseG9,
 			expected:   GoodMemoryDimmExpectedG9,
+		},
+		{
+			name:       "Good Memory DIMM Status Supermicro",
+			metricName: "redfish_memory_dimm_status",
+			metricRef1: "memoryMetrics",
+			metricRef2: "memoryDimmStatus",
+			handleFunc: memDimmsMetrics,
+			response:   GoodMemoryDimmResponseSupermicro,
+			expected:   GoodMemoryDimmExpectedSupermicro,
 		},
 		{
 			name:       "Good Memory Summary Status",
@@ -1462,4 +1521,53 @@ func Test_Exporter_Metrics_Handling(t *testing.T) {
 		})
 	}
 	prometheus.Unregister(exporter)
+}
+
+func Test_dimmName(t *testing.T) {
+	tests := []struct {
+		name     string
+		dimm     oem.MemoryMetrics
+		expected string
+	}{
+		{
+			name:     "specific name",
+			dimm:     oem.MemoryMetrics{Id: "1", Name: "DIMM A1", DeviceLocator: "A1"},
+			expected: "DIMM A1",
+		},
+		{
+			name:     "generic name with device locator",
+			dimm:     oem.MemoryMetrics{Id: "1", Name: "Memory", DeviceLocator: "P1-DIMMA1"},
+			expected: "P1-DIMMA1",
+		},
+		{
+			name: "generic name with service label",
+			dimm: oem.MemoryMetrics{
+				Id:       "1",
+				Name:     "Memory",
+				Location: oem.PhysicalLocation{PartLocation: oem.PartLocation{ServiceLabel: "P1-DIMMA1"}},
+			},
+			expected: "P1-DIMMA1",
+		},
+		{
+			name:     "generic name with id only",
+			dimm:     oem.MemoryMetrics{Id: "1", Name: "Memory"},
+			expected: "1",
+		},
+		{
+			name:     "no name",
+			dimm:     oem.MemoryMetrics{DeviceLocator: "P1-DIMMA1"},
+			expected: "P1-DIMMA1",
+		},
+		{
+			name:     "generic name only",
+			dimm:     oem.MemoryMetrics{Name: "Memory"},
+			expected: "Memory",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assert.Equal(t, test.expected, dimmName(test.dimm))
+		})
+	}
 }
