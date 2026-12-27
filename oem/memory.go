@@ -20,12 +20,15 @@ package oem
 
 // MemoryMetrics is the top level json object for a Memory DIMMs metadata
 type MemoryMetrics struct {
-	Name             string      `json:"Name"`
-	CapacityMiB      interface{} `json:"CapacityMiB"`
-	SizeMB           interface{} `json:"SizeMB"`
-	Manufacturer     string      `json:"Manufacturer"`
-	MemoryDeviceType string      `json:"MemoryDeviceType"`
-	PartNumber       string      `json:"PartNumber"`
-	Status           interface{} `json:"Status"`
-	DIMMStatus       string      `json:"DIMMStatus"`
+	Id               string           `json:"Id"`
+	Name             string           `json:"Name"`
+	DeviceLocator    string           `json:"DeviceLocator"`
+	Location         PhysicalLocation `json:"Location"`
+	CapacityMiB      interface{}      `json:"CapacityMiB"`
+	SizeMB           interface{}      `json:"SizeMB"`
+	Manufacturer     string           `json:"Manufacturer"`
+	MemoryDeviceType string           `json:"MemoryDeviceType"`
+	PartNumber       string           `json:"PartNumber"`
+	Status           interface{}      `json:"Status"`
+	DIMMStatus       string           `json:"DIMMStatus"`
 }
