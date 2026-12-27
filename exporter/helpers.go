@@ -17,7 +17,6 @@
 package exporter
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -430,10 +429,15 @@ func checkUnique(s []string, str string) bool {
 // Supermicro, give every DIMM the same generic name, which would merge the metrics of
 // DIMMs with the same labels into one series, so use the DIMM's slot instead.
 func dimmName(mm oem.MemoryMetrics) string {
-	if mm.Name != "" && !strings.EqualFold(mm.Name, "Memory") {
+	if name := strings.TrimSpace(mm.Name); name != "" && !strings.EqualFold(name, "Memory") {
 		return mm.Name
 	}
-	return cmp.Or(mm.DeviceLocator, mm.Location.PartLocation.ServiceLabel, mm.Id, mm.Name)
+	for _, slot := range []string{mm.DeviceLocator, mm.Location.PartLocation.ServiceLabel, mm.Id} {
+		if strings.TrimSpace(slot) != "" {
+			return slot
+		}
+	}
+	return mm.Name
 }
 
 // GetFirstNonEmptyURL returns the first non-empty URL from the provided list.

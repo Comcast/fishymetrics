@@ -1563,6 +1563,36 @@ func Test_dimmName(t *testing.T) {
 			dimm:     oem.MemoryMetrics{Name: "Memory"},
 			expected: "Memory",
 		},
+		{
+			name: "blank device locator",
+			dimm: oem.MemoryMetrics{
+				Id:            "1",
+				Name:          "Memory",
+				DeviceLocator: "   ",
+				Location:      oem.PhysicalLocation{PartLocation: oem.PartLocation{ServiceLabel: "P1-DIMMA1"}},
+			},
+			expected: "P1-DIMMA1",
+		},
+		{
+			name: "blank device locator and service label",
+			dimm: oem.MemoryMetrics{
+				Id:            "1",
+				Name:          "Memory",
+				DeviceLocator: "   ",
+				Location:      oem.PhysicalLocation{PartLocation: oem.PartLocation{ServiceLabel: "   "}},
+			},
+			expected: "1",
+		},
+		{
+			name:     "padded generic name",
+			dimm:     oem.MemoryMetrics{Id: "1", Name: "Memory  ", DeviceLocator: "P1-DIMMA1"},
+			expected: "P1-DIMMA1",
+		},
+		{
+			name:     "blank name",
+			dimm:     oem.MemoryMetrics{Name: "   ", DeviceLocator: "P1-DIMMA1"},
+			expected: "P1-DIMMA1",
+		},
 	}
 
 	for _, test := range tests {
